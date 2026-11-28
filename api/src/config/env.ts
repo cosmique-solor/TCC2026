@@ -6,8 +6,8 @@ const esquemaDoAmbiente = z.object({
   DATABASE_URL: z.string().min(1),
   JWT_SECRET: z.string().min(16),
   PORT: z.coerce.number().int().default(3333),
-  URL_PUBLICA: z.string().default("http://localhost:3333"),
-  CORS_ORIGEM: z.string().default("http://localhost:5173"),
+  URL_PUBLICA: z.string().default("https://karaokelivesingerapi.onrender.com"),
+  CORS_ORIGEM: z.string().default("https://livekaraokesinger.vercel.app"),
 });
 
 const resultado = esquemaDoAmbiente.safeParse(process.env);
