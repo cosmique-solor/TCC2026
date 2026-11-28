@@ -46,8 +46,8 @@ async function principal(): Promise<void> {
   if (!values.email || !values.titulo) falhar('Informe --email (dono da música) e --titulo "Nome da música".');
 
   // Sem isso, o serviço cairia no disco local e o "upload" não chegaria ao bucket.
-  if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_SECRETA || !env.SUPABASE_BUCKET) {
-    falhar("Defina SUPABASE_URL, SUPABASE_SECRET_KEY e SUPABASE_BUCKET no .env antes de rodar.");
+  if (!env.SUPABASE_URL || !env.SUPABASE_CHAVE_SECRETA) {
+    falhar("Defina SUPABASE_URL e SUPABASE_SECRET_KEY no .env antes de rodar.");
   }
 
   const usuario = await usuariosRepository.buscarUsuarioPorEmail(values.email.trim().toLowerCase());

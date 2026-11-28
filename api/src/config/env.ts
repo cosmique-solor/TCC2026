@@ -13,7 +13,7 @@ const esquemaDoAmbiente = z.object({
   SUPABASE_URL: z.string().url().optional(),
   SUPABASE_SECRET_KEY: z.string().min(1).optional(), // chave "secret" (sb_secret_...) — nunca vai para o front
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(), // nome antigo da mesma chave, aceito como alternativa
-  SUPABASE_BUCKET: z.string().min(1).optional(),
+  SUPABASE_BUCKET: z.string().min(1).default("videos"), // nome do bucket no Supabase Storage
 });
 
 const resultado = esquemaDoAmbiente.safeParse(process.env);

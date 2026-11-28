@@ -8,16 +8,16 @@ import type { StorageService } from "./StorageService";
 function escolherStorage(): StorageService {
   const url = env.SUPABASE_URL;
   const chaveSecreta = env.SUPABASE_CHAVE_SECRETA;
-  const bucket = env.SUPABASE_BUCKET;
+  const bucket = env.SUPABASE_BUCKET; // padrão: "videos"
 
-  if (url && chaveSecreta && bucket) {
+  if (url && chaveSecreta) {
     console.log(`Armazenamento de mídia: Supabase (bucket "${bucket}")`);
     return new SupabaseStorage({ url, chaveSecreta, bucket });
   }
 
   // Configuração pela metade é erro: melhor falhar no boot do que mandar vídeo para um disco que o Render apaga.
-  if (url || chaveSecreta || bucket) {
-    throw new Error("Configuração do Supabase incompleta: defina SUPABASE_URL, SUPABASE_SECRET_KEY e SUPABASE_BUCKET.");
+  if (url || chaveSecreta) {
+    throw new Error("Configuração do Supabase incompleta: defina SUPABASE_URL e SUPABASE_SECRET_KEY.");
   }
 
   console.warn("Armazenamento de mídia: DISCO LOCAL (variáveis SUPABASE_* ausentes). Use só em desenvolvimento.");
