@@ -25,11 +25,16 @@ const montarRespostaDaLinha = (l: LinhaDoBanco) => ({ ordem: l.ordem, texto: l.t
 
 /**
  * A URL de reprodução é pedida ao storage a cada resposta: em bucket privado ela expira, então a que está
- * no banco (`midiaUrl`) não serve como fonte. Se o storage não achar o arquivo, cai para a do banco.
+ * no banco (`midiaUrl`) não serve como fonte. Se o storage não achar o arquivo, devolve "" (o player mostra
+ * erro de mídia) em vez de cair numa URL antiga do banco, que poderia apontar para localhost.
  */
 async function resolverUrlsDeMidia(lista: MusicaDoBanco[]): Promise<string[]> {
   const urls = await storage.obterUrls(lista.map((m) => m.midiaChave));
-  return lista.map((m, indice) => urls[indice] ?? m.midiaUrl);
+  return lista.map((m, indice) => {
+    const url = urls[indice];
+    if (!url) console.warn(`Mídia não encontrada no storage: chave "${m.midiaChave}" (música ${m.id}).`);
+    return url ?? "";
+  });
 }
 
 async function exigirMusicaDoUsuario(usuarioId: string, musicaId: string): Promise<MusicaDoBanco> {
@@ -47,7 +52,7 @@ async function aplicarLetraNaMusica(musicaId: string, linhas: LinhaDaLetra[]) {
 }
 
 async function montarMusicaComLinhas(musica: MusicaDoBanco) {
-  const [linhas, [midiaUrl = musica.midiaUrl]] = await Promise.all([
+  const [linhas, [midiaUrl = ""]] = await Promise.all([
     musicasRepository.listarLinhasDaMusica(musica.id),
     resolverUrlsDeMidia([musica]),
   ]);
@@ -58,7 +63,7 @@ export const musicasService = {
   async listarMusicasDoUsuario(usuarioId: string, filtros: FiltrosDaLista) {
     const lista = await musicasRepository.listarMusicasDoUsuario(usuarioId, filtros);
     const urls = await resolverUrlsDeMidia(lista);
-    return lista.map((musica, indice) => montarRespostaDaMusica(musica, urls[indice] ?? musica.midiaUrl));
+    return lista.map((musica, indice) => montarRespostaDaMusica(musica, urls[indice] ?? ""));
   },
 
   async obterMusicaDoUsuario(usuarioId: string, musicaId: string) {
@@ -81,7 +86,7 @@ export const musicasService = {
       });
       const linhas = dto.letra ? converterTextoEmLinhas(dto.letra) : [];
       const resultado = linhas.length > 0 ? await aplicarLetraNaMusica(musica.id, linhas) : { status: musica.status, totalDeLinhas: 0 };
-      const [midiaUrl = musica.midiaUrl] = await resolverUrlsDeMidia([musica]);
+      const [midiaUrl = ""] = await resolverUrlsDeMidia([musica]);
       return { ...montarRespostaDaMusica(musica, midiaUrl), ...resultado };
     } catch (erro) {
       await storage.removerArquivo(salvo.chave); // não deixa arquivo órfão se o banco falhar
