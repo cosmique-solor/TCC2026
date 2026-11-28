@@ -6,7 +6,7 @@ import { musicasRoutes } from "./modules/musicas/musicas.routes";
 import { tratarErros } from "./shared/middlewares/tratarErros";
 import { DIRETORIO_UPLOADS } from "./shared/storage/DiscoStorage";
 
-export const app = express();
+const app = express();
 
 app.use(cors({ origin: env.CORS_ORIGEM }));
 app.use(express.json({ limit: "1mb" }));
@@ -19,3 +19,4 @@ app.use("/usuarios", usuariosRoutes);
 app.use("/musicas", musicasRoutes);
 
 app.use(tratarErros); // sempre por último
+export { app };
