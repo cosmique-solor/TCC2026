@@ -1,7 +1,5 @@
 const enderecoConfigurado: unknown = import.meta.env.VITE_API_URL;
-export const URL_DA_API: string =
-  typeof enderecoConfigurado === "string" && enderecoConfigurado !== "" ? enderecoConfigurado : "http://localhost:3333";
-
+export const URL_DA_API: string = "https://karaokelivesingerapi.onrender.com"
 /** Erro devolvido pela API (ou falha de rede, com status 0). A mensagem já está em português e pronta para a tela. */
 export class ErroDaApi extends Error {
   constructor(
