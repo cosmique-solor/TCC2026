@@ -14,4 +14,9 @@ export interface ArquivoSalvo {
 export interface StorageService {
   salvarArquivo(arquivo: ArquivoParaSalvar): Promise<ArquivoSalvo>;
   removerArquivo(chave: string): Promise<void>;
+  /**
+   * Endereço de reprodução de cada chave, na mesma ordem. Resolvido na hora do pedido (e não lido do banco)
+   * porque em bucket privado a URL expira. `null` = o serviço não achou o arquivo.
+   */
+  obterUrls(chaves: string[]): Promise<Array<string | null>>;
 }

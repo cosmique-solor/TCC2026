@@ -7,12 +7,12 @@ import { calcularStatusDaMusica, ordenarLinhasPorTempoSeCompleta } from "./music
 import type { EdicaoDaMusicaDto, FiltrosDaLista, LinhasDaLetraDto, NovaMusicaDto } from "./musicas.schema";
 
 // Não devolvemos `midiaChave`: é detalhe interno do storage.
-function montarRespostaDaMusica(m: MusicaDoBanco) {
+function montarRespostaDaMusica(m: MusicaDoBanco, midiaUrl: string) {
   return {
     id: m.id,
     titulo: m.titulo,
     artista: m.artista,
-    midiaUrl: m.midiaUrl,
+    midiaUrl,
     tipoMidia: m.tipoMidia,
     duracaoSegundos: m.duracaoSegundos,
     status: m.status,
@@ -22,6 +22,15 @@ function montarRespostaDaMusica(m: MusicaDoBanco) {
 }
 
 const montarRespostaDaLinha = (l: LinhaDoBanco) => ({ ordem: l.ordem, texto: l.texto, inicioMs: l.inicioMs, cantor: l.cantor });
+
+/**
+ * A URL de reprodução é pedida ao storage a cada resposta: em bucket privado ela expira, então a que está
+ * no banco (`midiaUrl`) não serve como fonte. Se o storage não achar o arquivo, cai para a do banco.
+ */
+async function resolverUrlsDeMidia(lista: MusicaDoBanco[]): Promise<string[]> {
+  const urls = await storage.obterUrls(lista.map((m) => m.midiaChave));
+  return lista.map((m, indice) => urls[indice] ?? m.midiaUrl);
+}
 
 async function exigirMusicaDoUsuario(usuarioId: string, musicaId: string): Promise<MusicaDoBanco> {
   const musica = await musicasRepository.buscarMusicaDoUsuario(usuarioId, musicaId);
@@ -38,14 +47,18 @@ async function aplicarLetraNaMusica(musicaId: string, linhas: LinhaDaLetra[]) {
 }
 
 async function montarMusicaComLinhas(musica: MusicaDoBanco) {
-  const linhas = await musicasRepository.listarLinhasDaMusica(musica.id);
-  return { ...montarRespostaDaMusica(musica), linhas: linhas.map(montarRespostaDaLinha) };
+  const [linhas, [midiaUrl = musica.midiaUrl]] = await Promise.all([
+    musicasRepository.listarLinhasDaMusica(musica.id),
+    resolverUrlsDeMidia([musica]),
+  ]);
+  return { ...montarRespostaDaMusica(musica, midiaUrl), linhas: linhas.map(montarRespostaDaLinha) };
 }
 
 export const musicasService = {
   async listarMusicasDoUsuario(usuarioId: string, filtros: FiltrosDaLista) {
     const lista = await musicasRepository.listarMusicasDoUsuario(usuarioId, filtros);
-    return lista.map(montarRespostaDaMusica);
+    const urls = await resolverUrlsDeMidia(lista);
+    return lista.map((musica, indice) => montarRespostaDaMusica(musica, urls[indice] ?? musica.midiaUrl));
   },
 
   async obterMusicaDoUsuario(usuarioId: string, musicaId: string) {
@@ -68,7 +81,8 @@ export const musicasService = {
       });
       const linhas = dto.letra ? converterTextoEmLinhas(dto.letra) : [];
       const resultado = linhas.length > 0 ? await aplicarLetraNaMusica(musica.id, linhas) : { status: musica.status, totalDeLinhas: 0 };
-      return { ...montarRespostaDaMusica(musica), ...resultado };
+      const [midiaUrl = musica.midiaUrl] = await resolverUrlsDeMidia([musica]);
+      return { ...montarRespostaDaMusica(musica, midiaUrl), ...resultado };
     } catch (erro) {
       await storage.removerArquivo(salvo.chave); // não deixa arquivo órfão se o banco falhar
       throw erro;

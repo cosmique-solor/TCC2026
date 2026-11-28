@@ -15,6 +15,7 @@
   "include": [
     "server.ts",
     "drizzle.config.ts",
-    "src/**/*"
+    "src/**/*",
+    "scripts/**/*"
   ]
 }

@@ -18,4 +18,8 @@ export class DiscoStorage implements StorageService {
   async removerArquivo(chave: string): Promise<void> {
     await rm(path.join(DIRETORIO_UPLOADS, path.basename(chave)), { force: true });
   }
+
+  async obterUrls(chaves: string[]): Promise<Array<string | null>> {
+    return chaves.map((chave) => `${env.URL_PUBLICA}/arquivos/${chave}`);
+  }
 }

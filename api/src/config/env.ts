@@ -8,6 +8,12 @@ const esquemaDoAmbiente = z.object({
   PORT: z.coerce.number().int().default(3333),
   URL_PUBLICA: z.string().default("https://karaokelivesingerapi.onrender.com"),
   CORS_ORIGEM: z.string().default("https://livekaraokesinger.vercel.app"),
+
+  // Supabase Storage (produção). Se nenhuma estiver definida, a API usa o disco local (só para desenvolvimento).
+  SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(), // chave "secret" (sb_secret_...) — nunca vai para o front
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(), // nome antigo da mesma chave, aceito como alternativa
+  SUPABASE_BUCKET: z.string().min(1).optional(),
 });
 
 const resultado = esquemaDoAmbiente.safeParse(process.env);
@@ -30,4 +36,8 @@ if (!resultado.success) {
   process.exit(1);
 }
 
-export const env = resultado.data;
+export const env = {
+  ...resultado.data,
+  /** A chave secreta do Supabase, venha ela com o nome novo ou com o antigo. */
+  SUPABASE_CHAVE_SECRETA: resultado.data.SUPABASE_SECRET_KEY ?? resultado.data.SUPABASE_SERVICE_ROLE_KEY,
+};
